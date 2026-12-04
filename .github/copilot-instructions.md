@@ -1,0 +1,1 @@
+Follow the repository's `AGENTS.md` for product, implementation, and pull request expectations. For issue work, infer routine details, ask only blocking questions, run `npm run build`, and open a reviewable pull request instead of publishing directly.

@@ -1,0 +1,37 @@
+name: Game feature
+description: Suggest a feature or improvement for Feed the Pigeon
+title: "[Feature]: "
+labels: ["feature"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What should the player be able to do?
+      description: A sentence or two is enough. The agent will work out routine implementation details.
+      placeholder: Pip can ask for a colour and give a little hint about how to mix it.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How will we know it works?
+      description: Add a few outcomes you want. If unsure, leave this blank and the agent will propose reasonable checks.
+      placeholder: |
+        - The player can ...
+        - The game explains ...
+    validations:
+      required: false
+  - type: textarea
+    id: inspiration
+    attributes:
+      label: Example or visual reference (optional)
+      description: Add a link, image, or any extra context. No technical details needed.
+    validations:
+      required: false
+  - type: checkboxes
+    id: agent
+    attributes:
+      label: Agent hand-off
+      options:
+        - label: This is ready for an agent to implement and open a pull request.
+          required: true
