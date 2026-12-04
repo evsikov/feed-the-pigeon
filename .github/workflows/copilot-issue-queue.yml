@@ -1,0 +1,80 @@
+name: Copilot issue queue
+
+on:
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+
+# Copilot issue assignment uses the user-to-server token stored in
+# COPILOT_AGENT_TOKEN. The workflow itself needs no GITHUB_TOKEN permissions.
+permissions: {}
+
+jobs:
+  assign-next-issue:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.merged == true &&
+       contains(fromJSON('["copilot-swe-agent[bot]","Copilot"]'), github.event.pull_request.user.login))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find the oldest ready issue and assign it to Copilot
+        env:
+          COPILOT_AGENT_TOKEN: ${{ secrets.COPILOT_AGENT_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$COPILOT_AGENT_TOKEN" ]]; then
+            echo "::error::Add a fine-grained user token as the COPILOT_AGENT_TOKEN repository secret. See README.md."
+            exit 1
+          fi
+
+          page=1
+          next_issue=""
+          while [[ -z "$next_issue" ]]; do
+            response="$(curl --fail-with-body --silent --show-error \
+              -H "Authorization: Bearer $COPILOT_AGENT_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "https://api.github.com/repos/$REPOSITORY/issues?state=open&sort=created&direction=asc&per_page=100&page=$page")"
+
+            if [[ "$(jq 'length' <<< "$response")" == "0" ]]; then
+              break
+            fi
+
+            next_issue="$(jq -r '
+              [ .[]
+                | select(has("pull_request") | not)
+                | select((.body // "") | contains("- [x] This is ready for an agent to implement and open a pull request."))
+                | select((.assignees // []) | length == 0)
+              ][0].number // empty
+            ' <<< "$response")"
+            page=$((page + 1))
+          done
+
+          if [[ -z "$next_issue" ]]; then
+            echo "No unassigned issues are marked ready for the agent."
+            exit 0
+          fi
+
+          assignment="$(jq -n --arg repository "$REPOSITORY" '{
+            assignees: ["copilot-swe-agent[bot]"],
+            agent_assignment: {
+              target_repo: $repository,
+              base_branch: "main",
+              custom_instructions: "Follow AGENTS.md. Make a focused change for this issue, run npm run build, and open a pull request for human review. Do not merge or publish directly.",
+              custom_agent: "",
+              model: ""
+            }
+          }')"
+
+          curl --fail-with-body --silent --show-error \
+            -X POST \
+            -H "Authorization: Bearer $COPILOT_AGENT_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$REPOSITORY/issues/$next_issue/assignees" \
+            -d "$assignment"
+
+          echo "Assigned issue #$next_issue to Copilot."
