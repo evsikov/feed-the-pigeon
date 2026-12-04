@@ -1,7 +1,6 @@
 name: Game feature
 description: Suggest a feature or improvement for Feed the Pigeon
 title: "[Feature]: "
-labels: ["feature"]
 body:
   - type: textarea
     id: need
