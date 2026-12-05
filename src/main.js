@@ -39,8 +39,23 @@ class FeedGame extends Phaser.Scene {
     this.scoreText = this.add.text(560, 550, '', { fontFamily: 'Trebuchet MS, sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#33443d', align: 'center' }).setOrigin(0.5);
     this.mixLabel = this.add.text(565, 618, 'HOW COLOURS MIX', { fontFamily: 'Trebuchet MS, sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#718078' }).setOrigin(0.5);
     this.paletteText = this.add.text(565, 644, '🔴 Red + 🟡 Yellow = 🟠 Orange\n🔵 Blue + 🟡 Yellow = 🟢 Green\n🔵 Blue + 🔴 Red = 🟣 Purple', { fontFamily: 'Trebuchet MS, sans-serif', fontSize: '13px', color: '#596b61', align: 'center', lineSpacing: 7 }).setOrigin(0.5);
+    this.mixLabel.setVisible(false);
+    this.paletteText.setVisible(false);
     this.levelButton = this.add.text(752, 28, '↻  Restart', { fontFamily: 'Trebuchet MS, sans-serif', fontSize: '14px', color: '#596b61', backgroundColor: '#e9dfca', padding: { x: 12, y: 9 } }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
     this.levelButton.on('pointerdown', () => this.startLevel(this.levelIndex));
+    this.helpButton = this.add.text(0, 0, '?', { fontFamily: 'Trebuchet MS, sans-serif', fontSize: '18px', fontStyle: 'bold', color: '#33443d', backgroundColor: '#e9dfca', padding: { x: 12, y: 5 } }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
+    this.helpButton.setDepth(100);
+    this.helpButton.on('pointerdown', () => this.toggleHelp());
+
+    this.helpBackdrop = this.add.rectangle(0, 0, 1, 1, 0x18231f, 0.62).setOrigin(0).setInteractive();
+    this.helpBackdrop.on('pointerdown', () => this.toggleHelp(false));
+    this.helpPanel = this.add.rectangle(0, 0, 1, 1, 0xf6eedc, 0.97).setStrokeStyle(3, 0xd7cbb2);
+    this.helpTitle = this.add.text(0, 0, 'HOW COLOURS MIX', { fontFamily: 'Trebuchet MS, sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#33443d', align: 'center' }).setOrigin(0.5);
+    this.helpText = this.add.text(0, 0, 'Tap two seeds to mix them.\n\nRed + Yellow = Orange\nBlue + Yellow = Green\nBlue + Red = Purple\n\nSeed names are shown under each colour.', { fontFamily: 'Trebuchet MS, sans-serif', fontSize: '16px', color: '#596b61', align: 'center', lineSpacing: 8, wordWrap: { width: 340 } }).setOrigin(0.5);
+    this.helpClose = this.add.text(0, 0, 'Got it', { fontFamily: 'Trebuchet MS, sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#ffffff', backgroundColor: '#697b6d', padding: { x: 20, y: 10 } }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    this.helpClose.on('pointerdown', () => this.toggleHelp(false));
+    this.helpOverlay = this.add.container(0, 0, [this.helpBackdrop, this.helpPanel, this.helpTitle, this.helpText, this.helpClose]).setDepth(90).setVisible(false);
+    this.input.keyboard?.on('keydown-ESC', () => this.toggleHelp(false));
   }
   drawPigeon() {
     const g = this.add.graphics();
@@ -119,6 +134,7 @@ class FeedGame extends Phaser.Scene {
     else this.time.delayedCall(900, () => this.startLevel(this.levelIndex));
   }
   updateScore() { this.scoreText.setText(`💛 ${this.score} / ${this.level.target} happy pecks`); }
+  toggleHelp(show = !this.helpOverlay.visible) { this.helpOverlay.setVisible(show); }
   clearTiles() { for (const tile of this.tiles) tile.destroy(); this.tiles = []; }
   layout() {
     if (!this.tiles?.length) return;
@@ -136,6 +152,7 @@ class FeedGame extends Phaser.Scene {
     this.levelText.setPosition(mobile ? 19 : 32, 91).setFontSize(mobile ? '18px' : '20px');
     this.taskText.setPosition(mobile ? 19 : 32, 120).setWordWrapWidth(mobile ? width - 38 : Math.min(510, width * 0.58));
     this.levelButton.setText(mobile ? '↻' : '↻  Restart').setPosition(width - 18, 22);
+    this.helpButton.setPosition(width - (mobile ? 62 : 138), 22);
     this.boardBg.setPosition(boardX, boardY).setSize(boardWidth, mobile ? 450 : Math.min(470, height - 220));
     this.pigeon.setPosition(panelX, pigeonY);
     this.feedZone.setPosition(panelX, pigeonY);
@@ -144,6 +161,12 @@ class FeedGame extends Phaser.Scene {
     this.scoreText.setPosition(panelX, panelY + 46);
     this.mixLabel.setPosition(panelX, panelY + 106);
     this.paletteText.setPosition(panelX, panelY + 143);
+
+    this.helpBackdrop.setSize(width, height);
+    this.helpPanel.setPosition(width / 2, height / 2).setSize(Math.min(width - 32, 440), Math.min(height - 40, 390));
+    this.helpTitle.setPosition(width / 2, height / 2 - 135);
+    this.helpText.setPosition(width / 2, height / 2 - 15).setWordWrapWidth(Math.min(width - 72, 360));
+    this.helpClose.setPosition(width / 2, height / 2 + 145);
 
     const gap = mobile ? Math.min((boardWidth - 68) / 3, 98) : Math.min(102, (boardWidth - 80) / 3);
     const startX = boardX - gap * 1.5, startY = boardY - 126;
